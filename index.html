@@ -155,7 +155,7 @@
         <label><input type="checkbox" id="chk-schools" checked> 小中学校</label>
         <label><input type="checkbox" id="chk-commute-area" checked> 通学可能範囲</label>
         <label><input type="checkbox" id="chk-stops" checked> 通学有効バス停</label>
-        <label><input type="checkbox" id="chk-shapes" checked> バス路線</label>
+        <label><input type="checkbox" id="chk-shapes"> バス路線</label>
         <label><input type="checkbox" id="chk-mesh" checked> 250m人口メッシュ</label>
 
         <h4>シナリオ</h4>
@@ -192,8 +192,24 @@
     <div class="legend">
         <h4>凡例</h4>
         <div class="legend-item">
-            <div class="legend-color" style="background: rgba(255,200,100,0.4);"></div>
-            <span>250m人口メッシュ</span>
+            <div class="legend-color" style="background: rgba(255,240,160,0.55);"></div>
+            <span>250m人口メッシュ（1-50人）</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: rgba(255,200,80,0.7);"></div>
+            <span>250m人口メッシュ（51-100人）</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: rgba(255,150,30,0.8);"></div>
+            <span>250m人口メッシュ（101-200人）</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: rgba(230,100,0,0.9);"></div>
+            <span>250m人口メッシュ（201-500人）</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: rgba(180,50,0,0.95);"></div>
+            <span>250m人口メッシュ（500人以上）</span>
         </div>
         <div class="legend-item">
             <div class="legend-color" style="background: rgba(144,238,144,0.35);"></div>
@@ -260,17 +276,17 @@
                         'source-layer': 'population_mesh',
                         paint: {
                             'fill-color': [
-                                'interpolate',
-                                ['linear'],
+                                'step',
                                 ['get', 'PTN_2020'],
-                                0, 'rgba(255,255,255,0)',
-                                1, 'rgba(255,240,180,0.3)',
-                                50, 'rgba(255,200,100,0.4)',
-                                200, 'rgba(255,150,50,0.5)',
-                                500, 'rgba(255,100,0,0.6)'
+                                'rgba(255,255,255,0)',       // 0人：透明
+                                1, 'rgba(255,240,160,0.55)',  // 1-50人：薄い黄色
+                                51, 'rgba(255,200,80,0.7)',   // 51-100人：黄色
+                                101, 'rgba(255,150,30,0.8)',  // 101-200人：オレンジ
+                                201, 'rgba(230,100,0,0.9)',   // 201-500人：濃いオレンジ
+                                500, 'rgba(180,50,0,0.95)'    // 500人以上：赤
                             ],
-                            'fill-opacity': 0.7,
-                            'fill-outline-color': 'rgba(0,0,0,0.05)'
+                            'fill-opacity': 1.0,
+                            'fill-outline-color': 'rgba(100,100,100,0.08)'
                         },
                         layout: { 'visibility': 'visible' }
                     },
