@@ -343,9 +343,8 @@
                     }
                 ]
             },
-            center: [140.78, 41.15],
-            zoom: 9,
-            maxBounds: [[139.0, 39.8], [142.5, 41.8]]
+            center: [140.78, 40.82],
+            zoom: 8.5
         });
 
         map.addControl(new maplibregl.NavigationControl(), 'top-left');
@@ -501,6 +500,8 @@
 
         // マップ読み込み完了後に路線レイヤーを動的追加
         map.on('load', function() {
+            // 青森県全体が入るように表示範囲を調整
+            map.fitBounds([[139.0, 39.8], [141.8, 41.6]], { padding: 40 });
             loadShapeLayers();
             setupPopups();
         });
