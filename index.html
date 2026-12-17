@@ -326,7 +326,7 @@
                         },
                         layout: { 'visibility': 'none' }
                     },
-                    // 小中学校（重なり許可・常時表示）
+                    // 小中学校（circleレイヤーはデフォルトで重なりを保持）
                     {
                         id: 'schools',
                         type: 'circle',
@@ -339,9 +339,7 @@
                             'circle-stroke-width': 1.5
                         },
                         layout: {
-                            'visibility': 'visible',
-                            'circle-allow-overlap': true,
-                            'circle-ignore-placement': true
+                            'visibility': 'visible'
                         }
                     }
                 ]
