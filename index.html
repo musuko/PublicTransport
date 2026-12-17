@@ -11,7 +11,6 @@
         body { margin: 0; padding: 0; font-family: "Hiragino Sans", "Meiryo", sans-serif; }
         #map { width: 100vw; height: 100vh; }
 
-        /* レイヤー切り替えコントロール */
         .layer-control {
             position: absolute;
             top: 10px;
@@ -61,7 +60,6 @@
             border-color: #4CAF50;
         }
 
-        /* ポップアップ */
         .maplibregl-popup-content {
             font-size: 13px;
             max-width: 280px;
@@ -76,7 +74,6 @@
             color: #666;
         }
 
-        /* 凡例 */
         .legend {
             position: absolute;
             bottom: 30px;
@@ -121,7 +118,6 @@
 <body>
     <div id="map"></div>
 
-    <!-- レイヤー切り替えコントロール -->
     <div class="layer-control">
         <h3>レイヤー表示</h3>
         <label><input type="checkbox" id="chk-schools" checked> 小中学校</label>
@@ -136,15 +132,14 @@
         </div>
     </div>
 
-    <!-- 凡例 -->
     <div class="legend">
         <h4>凡例</h4>
         <div class="legend-item">
-            <div class="legend-color" style="background: rgba(144,238,144,0.5);"></div>
+            <div class="legend-color" style="background: rgba(144,238,144,0.35);"></div>
             <span>通学可能範囲（登校）</span>
         </div>
         <div class="legend-item">
-            <div class="legend-color" style="background: rgba(173,216,230,0.5);"></div>
+            <div class="legend-color" style="background: rgba(173,216,230,0.35);"></div>
             <span>通学可能範囲（下校）</span>
         </div>
         <div class="legend-item">
@@ -170,20 +165,19 @@
         let protocol = new pmtiles.Protocol();
         maplibregl.addProtocol("pmtiles", protocol.tile);
 
-        // 現在のシナリオ
         let currentScenario = 'am';
 
-        // 地図初期化
         const map = new maplibregl.Map({
             container: 'map',
             style: {
                 version: 8,
                 sources: {
-                    'osm': {
+                    // 地理院淡色地図（ベースマップ）
+                    'gsi-pale': {
                         type: 'raster',
-                        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+                        tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'],
                         tileSize: 256,
-                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                        attribution: '国土地理院'
                     },
                     'school-data': {
                         type: 'vector',
@@ -192,11 +186,11 @@
                     }
                 },
                 layers: [
-                    // ベースマップ（OSM）
+                    // ベースマップ（地理院淡色地図）
                     {
-                        id: 'osm',
+                        id: 'gsi-pale',
                         type: 'raster',
-                        source: 'osm'
+                        source: 'gsi-pale'
                     },
                     // === 登校レイヤー ===
                     {
@@ -206,7 +200,7 @@
                         'source-layer': 'commute_area_am',
                         paint: {
                             'fill-color': '#90EE90',
-                            'fill-opacity': 0.4
+                            'fill-opacity': 0.35
                         },
                         layout: {
                             'visibility': 'visible'
@@ -235,7 +229,7 @@
                         'source-layer': 'commute_area_pm',
                         paint: {
                             'fill-color': '#ADD8E6',
-                            'fill-opacity': 0.4
+                            'fill-opacity': 0.35
                         },
                         layout: {
                             'visibility': 'none'
@@ -272,7 +266,6 @@
                             'visibility': 'visible'
                         }
                     }
-                    // 路線レイヤー（shapes_）は動的に追加
                 ]
             },
             center: [140.78, 40.82],
@@ -280,43 +273,28 @@
             maxBounds: [[139.0, 39.8], [142.5, 41.5]]
         });
 
-        // ナビゲーションコントロールを追加
         map.addControl(new maplibregl.NavigationControl(), 'top-left');
 
-        // スケール表示
         map.addControl(new maplibregl.ScaleControl({
             maxWidth: 150,
             unit: 'metric'
         }), 'bottom-right');
 
-        // 路線レイヤーを動的に追加（shapes_ で始まるすべてのレイヤー）
-        // 注: PMTiles内のレイヤー名に応じて調整が必要
         const shapeLayerNames = [];
 
-        // 地図読み込み完了後に路線レイヤーを追加
         map.on('load', function() {
-            // 路線レイヤーの追加（PMTiles内の実際のレイヤー名に合わせて調整）
             addShapeLayers();
-
-            // ポップアップ設定
             setupPopups();
         });
 
         function addShapeLayers() {
-            // shapes_ で始まるレイヤーを検出して追加
-            // 実際のPMTiles内レイヤー名に応じて調整してください
             const shapeColors = {
                 'shapes_登校': '#FF6600',
                 'shapes_下校': '#4169E1'
             };
-
-            // 注意: 実際のPMTilesファイルのレイヤー名を確認する必要があります
-            // 以下はサンプルとして追加
-            // PMTilesのプレビュー（https://protomaps.github.io/PMTiles/）で確認してください
         }
 
         function setupPopups() {
-            // 学校のポップアップ
             map.on('click', 'schools', function(e) {
                 const props = e.features[0].properties;
                 let html = `<h4>${props.P29_004 || '学校'}</h4>`;
@@ -335,7 +313,6 @@
                     .addTo(map);
             });
 
-            // バス停のポップアップ
             ['commute-stops-am', 'commute-stops-pm'].forEach(layerId => {
                 map.on('click', layerId, function(e) {
                     const props = e.features[0].properties;
@@ -349,7 +326,6 @@
                         .addTo(map);
                 });
 
-                // カーソルをポインタに変更
                 map.on('mouseenter', layerId, function() {
                     map.getCanvas().style.cursor = 'pointer';
                 });
@@ -358,7 +334,6 @@
                 });
             });
 
-            // 学校レイヤーもカーソル変更
             map.on('mouseenter', 'schools', function() {
                 map.getCanvas().style.cursor = 'pointer';
             });
@@ -367,22 +342,18 @@
             });
         }
 
-        // シナリオ切り替え
         function switchScenario(scenario) {
             currentScenario = scenario;
 
-            // ボタンのスタイル更新
             document.getElementById('btn-am').classList.toggle('active', scenario === 'am');
             document.getElementById('btn-pm').classList.toggle('active', scenario === 'pm');
 
             if (scenario === 'am') {
-                // 登校表示
                 map.setLayoutProperty('commute-area-am', 'visibility', 'visible');
                 map.setLayoutProperty('commute-stops-am', 'visibility', 'visible');
                 map.setLayoutProperty('commute-area-pm', 'visibility', 'none');
                 map.setLayoutProperty('commute-stops-pm', 'visibility', 'none');
             } else {
-                // 下校表示
                 map.setLayoutProperty('commute-area-am', 'visibility', 'none');
                 map.setLayoutProperty('commute-stops-am', 'visibility', 'none');
                 map.setLayoutProperty('commute-area-pm', 'visibility', 'visible');
@@ -390,7 +361,6 @@
             }
         }
 
-        // レイヤー表示切り替え
         document.getElementById('chk-schools').addEventListener('change', function(e) {
             map.setLayoutProperty('schools', 'visibility', e.target.checked ? 'visible' : 'none');
         });
@@ -415,7 +385,6 @@
 
         document.getElementById('chk-shapes').addEventListener('change', function(e) {
             const visibility = e.target.checked ? 'visible' : 'none';
-            // 路線レイヤーの表示切り替え
             map.getStyle().layers.forEach(layer => {
                 if (layer.id.startsWith('shapes_')) {
                     map.setLayoutProperty(layer.id, 'visibility', visibility);
