@@ -192,11 +192,11 @@
     <div class="legend">
         <h4>凡例</h4>
         <div class="legend-item">
-            <div class="legend-color" style="background: rgba(255,240,160,0.55);"></div>
-            <span>250m人口メッシュ（1-50人）</span>
+            <div class="legend-color" style="background: rgba(180,50,0,0.95);"></div>
+            <span>250m人口メッシュ（1-50人）←通学難民候補</span>
         </div>
         <div class="legend-item">
-            <div class="legend-color" style="background: rgba(255,200,80,0.7);"></div>
+            <div class="legend-color" style="background: rgba(230,100,0,0.9);"></div>
             <span>250m人口メッシュ（51-100人）</span>
         </div>
         <div class="legend-item">
@@ -204,11 +204,11 @@
             <span>250m人口メッシュ（101-200人）</span>
         </div>
         <div class="legend-item">
-            <div class="legend-color" style="background: rgba(230,100,0,0.9);"></div>
+            <div class="legend-color" style="background: rgba(255,200,80,0.7);"></div>
             <span>250m人口メッシュ（201-500人）</span>
         </div>
         <div class="legend-item">
-            <div class="legend-color" style="background: rgba(180,50,0,0.95);"></div>
+            <div class="legend-color" style="background: rgba(255,240,160,0.55);"></div>
             <span>250m人口メッシュ（500人以上）</span>
         </div>
         <div class="legend-item">
@@ -279,11 +279,11 @@
                                 'step',
                                 ['get', 'PTN_2020'],
                                 'rgba(255,255,255,0)',       // 0人：透明
-                                1, 'rgba(255,240,160,0.55)',  // 1-50人：薄い黄色
-                                51, 'rgba(255,200,80,0.7)',   // 51-100人：黄色
+                                1, 'rgba(180,50,0,0.95)',   // 1-50人：濃い赤（通学難民を目立たせる）
+                                51, 'rgba(230,100,0,0.9)',    // 51-100人：濃いオレンジ
                                 101, 'rgba(255,150,30,0.8)',  // 101-200人：オレンジ
-                                201, 'rgba(230,100,0,0.9)',   // 201-500人：濃いオレンジ
-                                500, 'rgba(180,50,0,0.95)'    // 500人以上：赤
+                                201, 'rgba(255,200,80,0.7)',  // 201-500人：黄色
+                                500, 'rgba(255,240,160,0.55)' // 500人以上：薄い黄色
                             ],
                             'fill-opacity': 1.0,
                             'fill-outline-color': 'rgba(100,100,100,0.08)'
