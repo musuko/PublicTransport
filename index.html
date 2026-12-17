@@ -10,8 +10,7 @@
     <style>
         body { margin: 0; padding: 0; font-family: "Hiragino Sans", "Meiryo", sans-serif; }
         #map { width: 100vw; height: 100vh; }
-
-        .layer-control {
+        .panel {
             position: absolute;
             top: 10px;
             right: 10px;
@@ -20,33 +19,40 @@
             border-radius: 8px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.15);
             z-index: 1;
-            min-width: 180px;
+            min-width: 190px;
+            max-height: 80vh;
+            overflow-y: auto;
         }
-        .layer-control h3 {
+        .panel h3 {
             margin: 0 0 10px 0;
             font-size: 14px;
             color: #333;
             border-bottom: 1px solid #ddd;
             padding-bottom: 6px;
         }
-        .layer-control label {
+        .panel h4 {
+            margin: 12px 0 6px 0;
+            font-size: 12px;
+            color: #666;
+        }
+        .panel label {
             display: block;
-            margin: 6px 0;
+            margin: 5px 0;
             font-size: 13px;
             cursor: pointer;
             color: #555;
         }
-        .layer-control input[type="checkbox"] {
+        .panel input[type="checkbox"] {
             margin-right: 6px;
             vertical-align: middle;
         }
-        .layer-control .scenario-toggle {
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 1px solid #eee;
+        .scenario-toggle {
+            display: flex;
+            gap: 4px;
+            margin-top: 8px;
         }
-        .layer-control button {
-            width: 48%;
+        .scenario-toggle button {
+            flex: 1;
             padding: 6px;
             border: 1px solid #ccc;
             background: #f5f5f5;
@@ -54,12 +60,36 @@
             font-size: 12px;
             border-radius: 4px;
         }
-        .layer-control button.active {
+        .scenario-toggle button.active {
             background: #4CAF50;
             color: white;
             border-color: #4CAF50;
         }
-
+        .param-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 4px 0;
+            font-size: 12px;
+            color: #444;
+        }
+        .param-row label {
+            display: inline;
+            margin: 0;
+            font-size: 12px;
+            color: #666;
+            cursor: default;
+        }
+        .param-row span {
+            font-weight: bold;
+            color: #333;
+        }
+        .param-note {
+            font-size: 11px;
+            color: #999;
+            margin: 8px 0 0 0;
+            line-height: 1.4;
+        }
         .maplibregl-popup-content {
             font-size: 13px;
             max-width: 280px;
@@ -73,7 +103,6 @@
             margin: 3px 0;
             color: #666;
         }
-
         .legend {
             position: absolute;
             bottom: 30px;
@@ -84,6 +113,8 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.15);
             z-index: 1;
             font-size: 12px;
+            max-height: 320px;
+            overflow-y: auto;
         }
         .legend h4 {
             margin: 0 0 8px 0;
@@ -118,22 +149,52 @@
 <body>
     <div id="map"></div>
 
-    <div class="layer-control">
+    <!-- レイヤー表示・設定パネル -->
+    <div class="panel">
         <h3>レイヤー表示</h3>
         <label><input type="checkbox" id="chk-schools" checked> 小中学校</label>
         <label><input type="checkbox" id="chk-commute-area" checked> 通学可能範囲</label>
         <label><input type="checkbox" id="chk-stops" checked> 通学有効バス停</label>
         <label><input type="checkbox" id="chk-shapes" checked> バス路線</label>
+        <label><input type="checkbox" id="chk-mesh" checked> 250m人口メッシュ</label>
 
+        <h4>シナリオ</h4>
         <div class="scenario-toggle">
-            <h3 style="border:none; padding:0;">シナリオ</h3>
             <button id="btn-am" class="active" onclick="switchScenario('am')">登校</button>
             <button id="btn-pm" onclick="switchScenario('pm')">下校</button>
         </div>
+
+        <h4>通学圏設定（現在の値）</h4>
+        <div class="param-row">
+            <label>歩行距離</label>
+            <span id="display-distance">2000 m</span>
+        </div>
+        <div class="param-row">
+            <label>歩行速度</label>
+            <span id="display-speed">3.0 km/h</span>
+        </div>
+        <div class="param-row">
+            <label>登校時刻</label>
+            <span id="display-am">7:00 - 9:00</span>
+        </div>
+        <div class="param-row">
+            <label>下校時刻</label>
+            <span id="display-pm">15:00 - 18:00</span>
+        </div>
+        <p class="param-note">
+            ※ 設定を変更するにはQGISで<br>
+            school_transport_both_ways.py を<br>
+            再実行し、PMTilesを再生成してください。
+        </p>
     </div>
 
+    <!-- 凡例 -->
     <div class="legend">
         <h4>凡例</h4>
+        <div class="legend-item">
+            <div class="legend-color" style="background: rgba(255,200,100,0.4);"></div>
+            <span>250m人口メッシュ</span>
+        </div>
         <div class="legend-item">
             <div class="legend-color" style="background: rgba(144,238,144,0.35);"></div>
             <span>通学可能範囲（登校）</span>
@@ -156,7 +217,11 @@
         </div>
         <div class="legend-item">
             <div class="legend-line" style="background: #FF6600;"></div>
-            <span>通学可能路線</span>
+            <span>通学可能路線（登校）</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-line" style="background: #4169E1;"></div>
+            <span>通学可能路線（下校）</span>
         </div>
     </div>
 
@@ -166,13 +231,13 @@
         maplibregl.addProtocol("pmtiles", protocol.tile);
 
         let currentScenario = 'am';
+        let shapeLayerIds = []; // 動的に追加した路線レイヤーIDを保持
 
         const map = new maplibregl.Map({
             container: 'map',
             style: {
                 version: 8,
                 sources: {
-                    // 地理院淡色地図（ベースマップ）
                     'gsi-pale': {
                         type: 'raster',
                         tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'],
@@ -186,13 +251,30 @@
                     }
                 },
                 layers: [
-                    // ベースマップ（地理院淡色地図）
+                    { id: 'gsi-pale', type: 'raster', source: 'gsi-pale' },
+                    // 250m人口メッシュ
                     {
-                        id: 'gsi-pale',
-                        type: 'raster',
-                        source: 'gsi-pale'
+                        id: 'population-mesh',
+                        type: 'fill',
+                        source: 'school-data',
+                        'source-layer': 'population_mesh',
+                        paint: {
+                            'fill-color': [
+                                'interpolate',
+                                ['linear'],
+                                ['get', 'PTN_2020'],
+                                0, 'rgba(255,255,255,0)',
+                                1, 'rgba(255,240,180,0.3)',
+                                50, 'rgba(255,200,100,0.4)',
+                                200, 'rgba(255,150,50,0.5)',
+                                500, 'rgba(255,100,0,0.6)'
+                            ],
+                            'fill-opacity': 0.7,
+                            'fill-outline-color': 'rgba(0,0,0,0.05)'
+                        },
+                        layout: { 'visibility': 'visible' }
                     },
-                    // === 登校レイヤー ===
+                    // 登校：通学圏
                     {
                         id: 'commute-area-am',
                         type: 'fill',
@@ -202,10 +284,9 @@
                             'fill-color': '#90EE90',
                             'fill-opacity': 0.35
                         },
-                        layout: {
-                            'visibility': 'visible'
-                        }
+                        layout: { 'visibility': 'visible' }
                     },
+                    // 登校：バス停
                     {
                         id: 'commute-stops-am',
                         type: 'circle',
@@ -217,11 +298,9 @@
                             'circle-stroke-color': '#8B0000',
                             'circle-stroke-width': 0.5
                         },
-                        layout: {
-                            'visibility': 'visible'
-                        }
+                        layout: { 'visibility': 'visible' }
                     },
-                    // === 下校レイヤー ===
+                    // 下校：通学圏
                     {
                         id: 'commute-area-pm',
                         type: 'fill',
@@ -231,10 +310,9 @@
                             'fill-color': '#ADD8E6',
                             'fill-opacity': 0.35
                         },
-                        layout: {
-                            'visibility': 'none'
-                        }
+                        layout: { 'visibility': 'none' }
                     },
+                    // 下校：バス停
                     {
                         id: 'commute-stops-pm',
                         type: 'circle',
@@ -246,11 +324,9 @@
                             'circle-stroke-color': '#000080',
                             'circle-stroke-width': 0.5
                         },
-                        layout: {
-                            'visibility': 'none'
-                        }
+                        layout: { 'visibility': 'none' }
                     },
-                    // === 共通レイヤー ===
+                    // 小中学校（重なり許可・常時表示）
                     {
                         id: 'schools',
                         type: 'circle',
@@ -260,11 +336,11 @@
                             'circle-radius': 6,
                             'circle-color': '#FF4444',
                             'circle-stroke-color': '#FFFFFF',
-                            'circle-stroke-width': 1.5
+                            'circle-stroke-width': 1.5,
+                            'circle-allow-overlap': true,
+                            'circle-ignore-placement': true
                         },
-                        layout: {
-                            'visibility': 'visible'
-                        }
+                        layout: { 'visibility': 'visible' }
                     }
                 ]
             },
@@ -274,27 +350,67 @@
         });
 
         map.addControl(new maplibregl.NavigationControl(), 'top-left');
+        map.addControl(new maplibregl.ScaleControl({ maxWidth: 150, unit: 'metric' }), 'bottom-right');
 
-        map.addControl(new maplibregl.ScaleControl({
-            maxWidth: 150,
-            unit: 'metric'
-        }), 'bottom-right');
+        // PMTilesからメタデータを読み込み、shapes_レイヤーを動的に追加
+        async function loadShapeLayers() {
+            const pmtilesInstance = new pmtiles.PMTiles('aomori_school_commute.pmtiles');
+            try {
+                const metadata = await pmtilesInstance.getMetadata();
+                if (!metadata || !metadata.vector_layers) {
+                    console.warn('PMTilesメタデータにvector_layersがありません');
+                    return;
+                }
 
-        const shapeLayerNames = [];
+                const shapeLayers = metadata.vector_layers.filter(l => 
+                    l.id && l.id.startsWith('shapes_')
+                );
 
-        map.on('load', function() {
-            addShapeLayers();
-            setupPopups();
-        });
+                console.log(`路線レイヤー検出: ${shapeLayers.length} 件`);
 
-        function addShapeLayers() {
-            const shapeColors = {
-                'shapes_登校': '#FF6600',
-                'shapes_下校': '#4169E1'
-            };
+                shapeLayers.forEach(layerInfo => {
+                    const layerId = layerInfo.id;
+                    const isAm = layerId.includes('登校');
+                    const color = isAm ? '#FF6600' : '#4169E1';
+                    // 現在のシナリオに合わせて初期表示を決定
+                    const initialVisibility = (
+                        (currentScenario === 'am' && isAm) || 
+                        (currentScenario === 'pm' && !isAm)
+                    ) ? 'visible' : 'none';
+
+                    map.addLayer({
+                        id: layerId,
+                        type: 'line',
+                        source: 'school-data',
+                        'source-layer': layerId,
+                        paint: {
+                            'line-color': color,
+                            'line-width': 2
+                        },
+                        layout: {
+                            'visibility': initialVisibility
+                        }
+                    });
+
+                    shapeLayerIds.push(layerId);
+                    console.log(`  → 路線レイヤー追加: ${layerId} (${isAm ? '登校' : '下校'})`);
+                });
+
+                // チェックボックスの状態も反映
+                const shapesChecked = document.getElementById('chk-shapes').checked;
+                if (!shapesChecked) {
+                    shapeLayerIds.forEach(id => {
+                        map.setLayoutProperty(id, 'visibility', 'none');
+                    });
+                }
+
+            } catch (err) {
+                console.error('PMTilesメタデータ読み込みエラー:', err);
+            }
         }
 
         function setupPopups() {
+            // 学校ポップアップ
             map.on('click', 'schools', function(e) {
                 const props = e.features[0].properties;
                 let html = `<h4>${props.P29_004 || '学校'}</h4>`;
@@ -303,48 +419,29 @@
                                      props.P29_003 == '16002' ? '中学校' : props.P29_003;
                     html += `<p>種別: ${typeName}</p>`;
                 }
-                if (props.P29_005) {
-                    html += `<p>所在地: ${props.P29_005}</p>`;
-                }
-
-                new maplibregl.Popup()
-                    .setLngLat(e.lngLat)
-                    .setHTML(html)
-                    .addTo(map);
+                if (props.P29_005) html += `<p>所在地: ${props.P29_005}</p>`;
+                new maplibregl.Popup().setLngLat(e.lngLat).setHTML(html).addTo(map);
             });
+            map.on('mouseenter', 'schools', function() { map.getCanvas().style.cursor = 'pointer'; });
+            map.on('mouseleave', 'schools', function() { map.getCanvas().style.cursor = ''; });
 
+            // バス停ポップアップ
             ['commute-stops-am', 'commute-stops-pm'].forEach(layerId => {
                 map.on('click', layerId, function(e) {
                     const props = e.features[0].properties;
                     const html = `<h4>${props.stop_name || 'バス停'}</h4>
                                   <p>feed: ${props.feed || '-'}</p>
                                   <p>stop_id: ${props.stop_id || '-'}</p>`;
-
-                    new maplibregl.Popup()
-                        .setLngLat(e.lngLat)
-                        .setHTML(html)
-                        .addTo(map);
+                    new maplibregl.Popup().setLngLat(e.lngLat).setHTML(html).addTo(map);
                 });
-
-                map.on('mouseenter', layerId, function() {
-                    map.getCanvas().style.cursor = 'pointer';
-                });
-                map.on('mouseleave', layerId, function() {
-                    map.getCanvas().style.cursor = '';
-                });
-            });
-
-            map.on('mouseenter', 'schools', function() {
-                map.getCanvas().style.cursor = 'pointer';
-            });
-            map.on('mouseleave', 'schools', function() {
-                map.getCanvas().style.cursor = '';
+                map.on('mouseenter', layerId, function() { map.getCanvas().style.cursor = 'pointer'; });
+                map.on('mouseleave', layerId, function() { map.getCanvas().style.cursor = ''; });
             });
         }
 
+        // シナリオ切替
         function switchScenario(scenario) {
             currentScenario = scenario;
-
             document.getElementById('btn-am').classList.toggle('active', scenario === 'am');
             document.getElementById('btn-pm').classList.toggle('active', scenario === 'pm');
 
@@ -359,37 +456,54 @@
                 map.setLayoutProperty('commute-area-pm', 'visibility', 'visible');
                 map.setLayoutProperty('commute-stops-pm', 'visibility', 'visible');
             }
+
+            // 路線レイヤーもシナリオに合わせて切替
+            const shapesChecked = document.getElementById('chk-shapes').checked;
+            shapeLayerIds.forEach(id => {
+                const isAm = id.includes('登校');
+                const shouldShow = shapesChecked && (
+                    (scenario === 'am' && isAm) || (scenario === 'pm' && !isAm)
+                );
+                map.setLayoutProperty(id, 'visibility', shouldShow ? 'visible' : 'none');
+            });
         }
 
+        // イベントリスナー
         document.getElementById('chk-schools').addEventListener('change', function(e) {
             map.setLayoutProperty('schools', 'visibility', e.target.checked ? 'visible' : 'none');
         });
 
         document.getElementById('chk-commute-area').addEventListener('change', function(e) {
-            const visibility = e.target.checked ? 'visible' : 'none';
-            if (currentScenario === 'am') {
-                map.setLayoutProperty('commute-area-am', 'visibility', visibility);
-            } else {
-                map.setLayoutProperty('commute-area-pm', 'visibility', visibility);
-            }
+            const v = e.target.checked ? 'visible' : 'none';
+            if (currentScenario === 'am') map.setLayoutProperty('commute-area-am', 'visibility', v);
+            else map.setLayoutProperty('commute-area-pm', 'visibility', v);
         });
 
         document.getElementById('chk-stops').addEventListener('change', function(e) {
-            const visibility = e.target.checked ? 'visible' : 'none';
-            if (currentScenario === 'am') {
-                map.setLayoutProperty('commute-stops-am', 'visibility', visibility);
-            } else {
-                map.setLayoutProperty('commute-stops-pm', 'visibility', visibility);
-            }
+            const v = e.target.checked ? 'visible' : 'none';
+            if (currentScenario === 'am') map.setLayoutProperty('commute-stops-am', 'visibility', v);
+            else map.setLayoutProperty('commute-stops-pm', 'visibility', v);
         });
 
         document.getElementById('chk-shapes').addEventListener('change', function(e) {
-            const visibility = e.target.checked ? 'visible' : 'none';
-            map.getStyle().layers.forEach(layer => {
-                if (layer.id.startsWith('shapes_')) {
-                    map.setLayoutProperty(layer.id, 'visibility', visibility);
+            const v = e.target.checked ? 'visible' : 'none';
+            shapeLayerIds.forEach(id => {
+                const isAm = id.includes('登校');
+                const isCurrent = (currentScenario === 'am' && isAm) || (currentScenario === 'pm' && !isAm);
+                if (isCurrent) {
+                    map.setLayoutProperty(id, 'visibility', v);
                 }
             });
+        });
+
+        document.getElementById('chk-mesh').addEventListener('change', function(e) {
+            map.setLayoutProperty('population-mesh', 'visibility', e.target.checked ? 'visible' : 'none');
+        });
+
+        // マップ読み込み完了後に路線レイヤーを動的追加
+        map.on('load', function() {
+            loadShapeLayers();
+            setupPopups();
         });
     </script>
 </body>
